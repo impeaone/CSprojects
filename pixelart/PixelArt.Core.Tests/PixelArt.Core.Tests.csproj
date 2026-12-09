@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!--
+	  Консольные тесты ядра. Запуск: dotnet run -p PixelArt.Core.Tests
+	  Никаких внешних фреймворков — чтобы работало офлайн и без лишних пакетов.
+	  Если тест падает, программа завершается с кодом 1.
+	-->
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net8.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<RootNamespace>PixelArt.Core.Tests</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\PixelArt.Core\PixelArt.Core.csproj" />
+	</ItemGroup>
+
+</Project>

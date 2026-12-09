@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!--
+	  Ядро редактора: чистая логика на C# без зависимостей от UI-фреймворков.
+	  Благодаря этому:
+	    * логику можно проверить обычным консольным тестом (PixelArt.Core.Tests);
+	    * её можно переиспользовать в любом UI (WinForms, WPF, веб через Blazor).
+	-->
+	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<LangVersion>latest</LangVersion>
+		<RootNamespace>PixelArt.Core</RootNamespace>
+		<GenerateDocumentationFile>false</GenerateDocumentationFile>
+	</PropertyGroup>
+
+</Project>
