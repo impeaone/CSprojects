@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!--
+	  Консольные тесты ядра. Запуск: dotnet run -p FolderSync.Core.Tests
+	  Без внешних фреймворков: работает офлайн, при падении возвращает код 1.
+	-->
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net8.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<LangVersion>latest</LangVersion>
+		<RootNamespace>FolderSync.Core.Tests</RootNamespace>
+		<NuGetAudit>false</NuGetAudit>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\FolderSync.Core\FolderSync.Core.csproj" />
+	</ItemGroup>
+
+</Project>
