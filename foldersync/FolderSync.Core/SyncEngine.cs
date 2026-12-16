@@ -352,7 +352,7 @@ public sealed class SyncEngine
 	{
 		var recycled = false;
 
-		if (link.UseRecycleBin && link.Kind == LinkKind.LocalLocal && _recycleFile is not null)
+		if (link.UseRecycleBin && !link.TargetIsRemote && _recycleFile is not null)
 		{
 			try
 			{
@@ -367,7 +367,16 @@ public sealed class SyncEngine
 		if (!recycled)
 			_targetFileSystem.DeleteFile(step.RelativePath);
 
-		manifestIndex.Remove(step.RelativePath);
+		// Для SSH-мастера индекс чувствителен к регистру, а цель Windows — нет:
+		// если путь цели отличается регистром, снимаем запись по правилам цели.
+		if (!manifestIndex.Remove(step.RelativePath) && !link.TargetIsRemote)
+		{
+			var key = manifestIndex.Keys.FirstOrDefault(k =>
+				string.Equals(k, step.RelativePath, StringComparison.OrdinalIgnoreCase));
+			if (key is not null)
+				manifestIndex.Remove(key);
+		}
+
 		result.Deleted++;
 	}
 

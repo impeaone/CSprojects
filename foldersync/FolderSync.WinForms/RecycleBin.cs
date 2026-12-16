@@ -3,7 +3,8 @@ using System.Runtime.InteropServices;
 namespace FolderSync.WinForms;
 
 // Удаление в корзину через оболочку Windows (без NuGet и без System.Drawing).
-// Нужно только для режима «Зеркало»: обычный склад ничего не удаляет.
+// Нужно только для режима «Зеркало» с локальной sync-папкой: «Склад» ничего
+// не удаляет, а на SSH-цели корзины нет — там удаление идёт напрямую.
 internal static class RecycleBin
 {
 	private const uint FoDelete = 3;

@@ -326,14 +326,21 @@ public sealed class SshFileSystem : IFileSystem, IDisposable
 	{
 		EnsureConnected();
 
+		var path = RemotePath(relativePath);
 		try
 		{
-			_client!.DeleteDirectory(RemotePath(relativePath));
+			_client!.DeleteDirectory(path);
 		}
 		catch (SshException ex)
 		{
 			throw Wrap($"Удаление папки {relativePath}", ex);
 		}
+
+		// Удалённую папку нельзя считать созданной: в зеркале она может
+		// вернуться в мастере, и её нужно будет создать заново.
+		_knownDirectories.RemoveWhere(directory =>
+			string.Equals(directory, path, StringComparison.Ordinal) ||
+			directory.StartsWith(path + "/", StringComparison.Ordinal));
 	}
 
 	public void Dispose()

@@ -23,7 +23,7 @@ internal sealed class LinkDialog : Form
 	private readonly CheckBox _enabled = new() { Text = "Связь включена", AutoSize = true };
 	private readonly CheckBox _onStartup = new() { Text = "Синхронизировать при запуске приложения", AutoSize = true };
 	private readonly CheckBox _strict = new() { Text = "Строгая проверка по SHA-256 (точнее, но читает все файлы)", AutoSize = true };
-	private readonly CheckBox _recycle = new() { Text = "Лишнее удалять в корзину (только для зеркала)", AutoSize = true };
+	private readonly CheckBox _recycle = new() { Text = "Лишнее удалять в корзину Windows (для локальной sync-папки)", AutoSize = true };
 	private readonly TextBox _excludes = new() { Multiline = true, ScrollBars = ScrollBars.Vertical, Height = 64 };
 
 	private Label _masterLabel = null!;
@@ -295,11 +295,6 @@ internal sealed class LinkDialog : Form
 			? "Строгая проверка по SHA-256 (скачивает все файлы мастера)"
 			: "Строгая проверка по SHA-256 (точнее, но читает все файлы)";
 
-		if (kind != LinkKind.LocalLocal && _mode.SelectedIndex != 0)
-			_mode.SelectedIndex = 0;
-
-		_mode.Enabled = kind == LinkKind.LocalLocal;
-
 		// Для SSH-мастера строгий хеш по умолчанию выключен: иначе каждый
 		// запуск скачивает весь мастер. Пользователь может включить его вручную.
 		if (kind != _lastKind)
@@ -316,23 +311,34 @@ internal sealed class LinkDialog : Form
 	private void UpdateModeHint()
 	{
 		var kind = SelectedKind;
-		var mirror = kind == LinkKind.LocalLocal && _mode.SelectedIndex == 1;
+		var mirror = _mode.SelectedIndex == 1;
+		var targetRemote = kind == LinkKind.LocalToSsh;
+		var ssh = kind != LinkKind.LocalLocal;
 
-		_recycle.Enabled = mirror;
-		if (!mirror)
+		// Корзина Windows доступна только для локальной sync-папки.
+		_recycle.Enabled = mirror && !targetRemote;
+		if (!_recycle.Enabled)
 			_recycle.Checked = false;
 
-		if (kind != LinkKind.LocalLocal)
+		if (mirror)
 		{
-			_warning.Text = "Зеркало и удаление на SSH недоступны: удалённая сторона только пополняется. " +
-				"Пароль SSH не сохраняется на диск.";
+			_warning.Text = targetRemote
+				? "Зеркало удаляет лишние файлы на SSH-сервере без корзины — удаление необратимо. " +
+				  "Перед первым запуском сделайте предпросмотр. Пароль SSH хранится только в памяти."
+				: "Зеркало удаляет из sync-папки всё лишнее. " +
+				  "Перед первым запуском сделайте предпросмотр." +
+				  (ssh ? " Пароль SSH хранится только в памяти." : "");
+			_warning.Visible = true;
+		}
+		else if (ssh)
+		{
+			_warning.Text = "Склад ничего не удаляет. Пароль SSH хранится только в памяти.";
 			_warning.Visible = true;
 		}
 		else
 		{
-			_warning.Text = "Зеркало удаляет из sync-папки всё лишнее. " +
-				"Перед первым запуском сделайте предпросмотр.";
-			_warning.Visible = mirror;
+			_warning.Text = "";
+			_warning.Visible = false;
 		}
 	}
 
@@ -404,9 +410,7 @@ internal sealed class LinkDialog : Form
 		_link.Kind = SelectedKind;
 		_link.MasterPath = _master.Text.Trim();
 		_link.TargetPath = _target.Text.Trim();
-		_link.Mode = _link.Kind == LinkKind.LocalLocal && _mode.SelectedIndex == 1
-			? SyncMode.Mirror
-			: SyncMode.Store;
+		_link.Mode = _mode.SelectedIndex == 1 ? SyncMode.Mirror : SyncMode.Store;
 		_link.Enabled = _enabled.Checked;
 		_link.SyncOnStartup = _onStartup.Checked;
 		_link.StrictHash = _strict.Checked;

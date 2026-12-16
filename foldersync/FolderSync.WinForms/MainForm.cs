@@ -726,7 +726,7 @@ internal sealed class MainForm : Form
 				: new LocalFileSystem(link.TargetPath);
 
 			var engine = new SyncEngine(master, target,
-				link.UseRecycleBin && link.Kind == LinkKind.LocalLocal ? RecycleBin.TryDelete : null);
+				link.UseRecycleBin && !link.TargetIsRemote ? RecycleBin.TryDelete : null);
 
 			var result = engine.Run(link, manifest, progress, cancellationToken, dryRun);
 			return (Result: result, NewHostKey: ssh?.HostKey);
@@ -961,11 +961,11 @@ internal sealed class MainForm : Form
 		MessageBox.Show(this,
 			"FolderSync — односторонняя синхронизация папок.\n\n" +
 			"• Каждая связь: папка-мастер → sync-папка. Мастер — источник истины.\n" +
-			"• «Склад» только добавляет и обновляет. Удалённые в мастере файлы\n" +
-			"  остаются в sync-папке.\n" +
-			"• «Зеркало» удаляет лишнее, но только то, что положил сам синк\n" +
+			"• «Зеркало» (по умолчанию) удаляет лишнее, но только то, что положил сам синк\n" +
 			"  и что никто не менял. Чужое и изменённое остаётся с пометкой конфликта.\n" +
-			"• Зеркало доступно только для локальной пары; SSH-сторона только пополняется.\n" +
+			"• «Склад» только добавляет и обновляет. Удалённые в мастере файлы остаются.\n" +
+			"• Зеркало работает и с SSH. Удаление на SSH-цели необратимо — без корзины;\n" +
+			"  у локальной sync-папки можно включить корзину Windows.\n" +
 			"• SSH: пароль или пароль ключа хранится только в памяти, ключ сервера\n" +
 			"  подтверждается при первом подключении; .ppk и ssh-agent не поддерживаются.\n" +
 			"• Строгая проверка считает SHA-256 всех файлов мастера при каждом запуске.\n" +

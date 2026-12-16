@@ -71,6 +71,11 @@ internal static class Program
 			Assert.True(link.Validate().Any(e => e.Contains("корень диска")));
 		});
 
+		Test("Связь: режим по умолчанию — зеркало", () =>
+		{
+			Assert.Equal(SyncMode.Mirror, new SyncLink().Mode);
+		});
+
 		Test("Связь: несуществующий мастер — ошибка, несуществующая цель — нет", () =>
 		{
 			var link = new SyncLink
@@ -125,7 +130,7 @@ internal static class Program
 			Assert.Equal(0, link.Validate().Count);
 
 			link.Mode = SyncMode.Mirror;
-			Assert.True(link.Validate().Any(e => e.Contains("Зеркало")));
+			Assert.Equal(0, link.Validate().Count);
 			link.Mode = SyncMode.Store;
 
 			link.TargetPath = "/";
@@ -495,7 +500,7 @@ internal static class Program
 			Assert.True(fs.HasFile(@"C:\target\a.txt"));
 		});
 
-		Test("SSH: зеркало не удаляет файлы на удалённой стороне", () =>
+		Test("SSH: зеркало удаляет лишнее на удалённой стороне", () =>
 		{
 			var fs = new InMemoryFileSystem(@"C:\");
 			fs.AddFile(@"C:\master\a.txt", "A");
@@ -509,8 +514,47 @@ internal static class Program
 			fs.DeleteFile(@"C:\master\a.txt");
 
 			var second = Run(fs, link, first.Manifest);
-			Assert.Equal(0, second.Deleted);
-			Assert.True(fs.HasFile(@"C:\target\a.txt"));
+			Assert.Equal(1, second.Deleted);
+			Assert.False(fs.HasFile(@"C:\target\a.txt"));
+		});
+
+		Test("SSH → локально: зеркало удаляет лишнее из sync-папки", () =>
+		{
+			var fs = new InMemoryFileSystem(@"C:\");
+			fs.AddFile(@"C:\master\a.txt", "A");
+
+			var link = NewLink(mode: SyncMode.Mirror);
+			link.Kind = LinkKind.SshToLocal;
+			link.SshHost = "example.org";
+			link.SshUsername = "user";
+
+			var first = Run(fs, link);
+			fs.DeleteFile(@"C:\master\a.txt");
+
+			var second = Run(fs, link, first.Manifest);
+			Assert.Equal(1, second.Deleted);
+			Assert.False(fs.HasFile(@"C:\target\a.txt"));
+			Assert.Equal(0, second.Manifest.Files.Count);
+		});
+
+		Test("SSH → локально: зеркало снимает запись манифеста при другом регистре пути", () =>
+		{
+			var fs = new InMemoryFileSystem(@"C:\");
+			fs.AddFile(@"C:\master\a.txt", "A");
+			fs.AddFile(@"C:\target\A.txt", "old");
+
+			var link = NewLink(mode: SyncMode.Mirror);
+			link.Kind = LinkKind.SshToLocal;
+			link.SshHost = "example.org";
+			link.SshUsername = "user";
+
+			var first = Run(fs, link);
+			fs.DeleteFile(@"C:\master\a.txt");
+
+			var second = Run(fs, link, first.Manifest);
+			Assert.Equal(1, second.Deleted);
+			Assert.False(fs.HasFile(@"C:\target\A.txt"));
+			Assert.Equal(0, second.Manifest.Files.Count);
 		});
 
 		Test("Зеркало: корзина вызывается вместо удаления", () =>

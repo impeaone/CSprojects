@@ -17,7 +17,8 @@ public sealed class SyncLink
 
 	public LinkKind Kind { get; set; } = LinkKind.LocalLocal;
 
-	public SyncMode Mode { get; set; } = SyncMode.Store;
+	// По умолчанию — зеркало. «Склад» включается вручную, если удалять нельзя.
+	public SyncMode Mode { get; set; } = SyncMode.Mirror;
 
 	public bool Enabled { get; set; } = true;
 
@@ -96,6 +97,9 @@ public sealed class SyncLink
 		if (!Enum.IsDefined(typeof(LinkKind), Kind))
 			errors.Add("Неизвестный тип связи.");
 
+		if (!Enum.IsDefined(typeof(SyncMode), Mode))
+			errors.Add("Неизвестный режим синхронизации.");
+
 		ValidateMaster(errors);
 		ValidateTarget(errors);
 
@@ -103,12 +107,7 @@ public sealed class SyncLink
 			ValidateLocalPair(errors);
 
 		if (Kind != LinkKind.LocalLocal)
-		{
-			if (Mode != SyncMode.Store)
-				errors.Add("Зеркало доступно только для локальной пары папок.");
-
 			ValidateSsh(errors);
-		}
 
 		return errors;
 	}

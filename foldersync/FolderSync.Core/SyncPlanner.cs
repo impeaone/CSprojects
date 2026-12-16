@@ -98,13 +98,21 @@ public static class SyncPlanner
 			}
 		}
 
-		// Зеркало — только для локальной пары: удаление на SSH-стороне необратимо.
-		if (link.Mode != SyncMode.Mirror || link.Kind != LinkKind.LocalLocal)
+		// Зеркало доступно для всех типов связей. Пути цели сравниваются по её
+		// правилам: SSH-цель различает регистр, локальная Windows — нет.
+		// На SSH-цели удаление необратимо: корзины там нет.
+		if (link.Mode != SyncMode.Mirror)
 			return plan;
 
 		var masterFiles = new HashSet<string>(
-			master.Files.Select(f => f.RelativePath), StringComparer.OrdinalIgnoreCase);
-		var masterDirectories = new HashSet<string>(master.Directories, StringComparer.OrdinalIgnoreCase);
+			master.Files.Select(f => f.RelativePath), targetComparer);
+		var masterDirectories = new HashSet<string>(master.Directories, targetComparer);
+
+		// Запись манифеста ищем по правилам цели: на Windows путь в скане может
+		// отличаться от мастерского регистром.
+		var targetManifest = new Dictionary<string, ManifestFile>(targetComparer);
+		foreach (var pair in manifest)
+			targetManifest[pair.Key] = pair.Value;
 
 		// Зеркало: удаляем только то, что сами положили и никто не правил.
 		var keptFiles = new List<string>();
@@ -114,7 +122,7 @@ public static class SyncPlanner
 			if (masterFiles.Contains(file.RelativePath))
 				continue;
 
-			manifest.TryGetValue(file.RelativePath, out var previous);
+			targetManifest.TryGetValue(file.RelativePath, out var previous);
 			var untouched = previous is not null && MatchesTarget(previous, file);
 
 			if (untouched)
@@ -131,7 +139,7 @@ public static class SyncPlanner
 
 		// Папку можно удалить, только если после удаления файлов в ней ничего
 		// не останется. Иначе конфликтный файл превратился бы в ошибку «папка не пуста».
-		var occupied = new HashSet<string>(masterDirectories, StringComparer.OrdinalIgnoreCase);
+		var occupied = new HashSet<string>(masterDirectories, targetComparer);
 		foreach (var directory in masterDirectories)
 			AddAncestors(occupied, directory);
 		foreach (var file in keptFiles)
